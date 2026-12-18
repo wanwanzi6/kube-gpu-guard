@@ -1,0 +1,99 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: inferenceguards.guard.ai.infra.io
+spec:
+  group: guard.ai.infra.io
+  names:
+    kind: InferenceGuard
+    listKind: InferenceGuardList
+    plural: inferenceguards
+    singular: inferenceguard
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: InferenceGuard is the Schema for the inferenceguards API
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: spec defines the desired state of InferenceGuard
+            properties:
+              circuitBreakerRatio:
+                default: 30
+                description: CircuitBreakerRatio 防雪崩熔断比例（百分比，如 30 表示超过 30% 副本异常时暂停自动重启，防止雪崩）
+                format: int32
+                type: integer
+              isolatedLabelKey:
+                default: traffic.ai.infra.io/enabled
+                description: IsolatedLabelKey 当检测到 Pod 异常时，修改哪个 Label 将其从 Service
+                  Endpoints 中摘除
+                type: string
+              maxRestartFailures:
+                default: 2
+                description: MaxRestartFailures 允许的单 Pod 连续探针/重启异常阈值，超过则触发无损摘除并重建
+                format: int32
+                type: integer
+              selector:
+                additionalProperties:
+                  type: string
+                description: 'Selector 用于匹配需要守护的推理服务 Pod（例如 app: llama-infer）'
+                type: object
+            required:
+            - selector
+            type: object
+          status:
+            description: status defines the observed state of InferenceGuard
+            properties:
+              circuitBreakerOpen:
+                description: CircuitBreakerOpen 是否处于防雪崩熔断挂起状态
+                type: boolean
+              healthyPods:
+                description: HealthyPods 当前健康可接流量的副本数
+                format: int32
+                type: integer
+              isolatedPods:
+                description: IsolatedPods 当前已被无损摘除流量、等待自愈的异常 Pod 列表
+                items:
+                  type: string
+                type: array
+              lastHealTime:
+                description: LastHealTime 最近一次执行自愈动作的时间
+                format: date-time
+                type: string
+              totalPods:
+                description: TotalPods 当前匹配到的总副本数
+                format: int32
+                type: integer
+            required:
+            - circuitBreakerOpen
+            - healthyPods
+            - totalPods
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
